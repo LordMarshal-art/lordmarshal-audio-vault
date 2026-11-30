@@ -132,6 +132,9 @@ header{position:sticky;top:0;z-index:100;background:rgba(9,9,11,.92);backdrop-fi
 .empty{padding:24px;text-align:center;color:var(--muted);font-size:13px}
 
 footer{margin-top:32px;padding:28px 0;border-top:1px solid var(--border);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.footer-links{display:flex;gap:14px;flex-wrap:wrap}
+.footer-links a{color:var(--muted);text-decoration:none}
+.footer-links a:hover{color:var(--text)}
 
 /* MODALS & DRAWER */
 .backdrop{position:fixed;inset:0;z-index:200;display:none;background:rgba(0,0,0,.78);backdrop-filter:blur(5px)}
@@ -323,7 +326,11 @@ footer{margin-top:32px;padding:28px 0;border-top:1px solid var(--border);color:v
 
 <footer class="wrap">
   <div><strong style="color:var(--accent-bright)">485 MUSIC</strong> · Black &amp; Gold Digital Sound Marketplace</div>
-  <div>NGN checkout via Paystack · Private digital delivery</div>
+  <div class="footer-links">
+    <a href="terms.html">Terms</a>
+    <a href="refunds.html">Refund Policy</a>
+    <span>NGN checkout via Paystack · Private digital delivery</span>
+  </div>
 </footer>
 
 <!-- LICENCE MODAL -->
