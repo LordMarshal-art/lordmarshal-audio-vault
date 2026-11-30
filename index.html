@@ -17,7 +17,7 @@
   --bg:#09090b; --surface:#111114; --surface-2:#18181d;
   --border:#27272f; --border-hi:#3f3f4c;
   --accent:#eab308; --accent-bright:#facc15; --accent-soft:rgba(234,179,8,.12);
-  --text:#fafafa; --muted:#a1a1aa; --warn:#f87171; --ease:cubic-bezier(.22,1,.36,1);
+  --text:#fafafa; --muted:#a1a1aa; --warn:#f87171; --ok:#4ade80; --ease:cubic-bezier(.22,1,.36,1);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -99,12 +99,13 @@ header{position:sticky;top:0;z-index:100;background:rgba(9,9,11,.92);backdrop-fi
   scrollbar-width:thin;scrollbar-color:var(--border-hi) transparent
 }
 .beat-card{
-  flex:0 0 265px;min-width:0;scroll-snap-align:start;overflow:hidden;
+  flex:0 0 265px;min-width:0;scroll-snap-align:start;overflow:hidden;position:relative;
   border-radius:15px;background:var(--surface);border:1px solid var(--border);
   transition:border-color .2s,background .2s,transform .2s var(--ease);padding:11px
 }
 .beat-card:hover{border-color:var(--border-hi);background:var(--surface-2);transform:translateY(-3px)}
 .beat-card.playing{border-color:var(--accent);background:rgba(234,179,8,.06)}
+.beat-card.unavailable{opacity:.6}
 .beat-art{position:relative;width:100%;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:var(--surface-2);margin-bottom:13px;display:grid;place-items:center;color:var(--accent-bright);font-size:22px;font-weight:800}
 .beat-art img{width:100%;height:100%;object-fit:cover;display:block}
 .beat-art-play{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.22);color:#fff;font-size:22px;transition:background .2s}
@@ -116,6 +117,9 @@ header{position:sticky;top:0;z-index:100;background:rgba(9,9,11,.92);backdrop-fi
 .tag{padding:3px 8px;border-radius:6px;background:var(--bg);border:1px solid var(--border);color:var(--muted);font-size:10px}
 .beat-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:13px;padding-top:11px;border-top:1px solid var(--border)}
 .beat-price{font-weight:800;font-size:13px;white-space:nowrap}
+.badge{position:absolute;top:18px;right:18px;padding:4px 9px;border-radius:6px;font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;background:rgba(9,9,11,.88);border:1px solid var(--border-hi);color:var(--text)}
+.badge.exclusive{background:var(--accent);color:#09090b;border-color:var(--accent)}
+.badge.sold{background:rgba(248,113,113,.14);border-color:rgba(248,113,113,.5);color:var(--warn)}
 
 /* SAMPLE PACKS */
 .pack-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
@@ -141,15 +145,20 @@ footer{margin-top:32px;padding:28px 0;border-top:1px solid var(--border);color:v
 .backdrop.open{display:flex}
 .modal-wrap{align-items:center;justify-content:center;padding:16px;overflow-y:auto}
 .drawer-wrap{justify-content:flex-end}
-.modal{width:min(540px,100%);max-height:90vh;overflow-y:auto;background:var(--surface);border:1px solid var(--border-hi);border-radius:14px;padding:22px;position:relative}
+.modal{width:min(560px,100%);max-height:90vh;overflow-y:auto;background:var(--surface);border:1px solid var(--border-hi);border-radius:14px;padding:22px;position:relative}
 .drawer{width:min(420px,100%);height:100%;background:var(--surface);border-left:1px solid var(--border-hi);padding:22px;display:flex;flex-direction:column}
 .close-x{position:absolute;top:14px;right:16px;background:none;color:var(--muted);font-size:22px}
-.tier-opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg);margin-bottom:8px;text-align:left;width:100%;color:var(--text)}
+.tier-opt{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:10px;border:1px solid var(--border);background:var(--bg);margin-bottom:10px;text-align:left;width:100%;color:var(--text)}
+.tier-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .tier-opt.selected{border-color:var(--accent);background:var(--accent-soft)}
 .tier-opt:disabled{opacity:.5;cursor:not-allowed}
-.tier-opt strong{display:block;font-size:13px}
-.tier-opt span{font-size:11px;color:var(--muted)}
-.tier-price{font-weight:700;font-size:14px;color:var(--accent-bright);white-space:nowrap}
+.tier-opt strong{display:block;font-size:14px}
+.tier-price{font-weight:800;font-size:15px;color:var(--accent-bright);white-space:nowrap}
+.tier-rights{font-size:12px;color:var(--muted);line-height:1.6}
+.tier-rights span{display:block}
+.tier-limits{display:flex;gap:6px;flex-wrap:wrap}
+.limit-chip{padding:3px 8px;border-radius:6px;background:var(--surface-2);border:1px solid var(--border);font-size:10px;color:var(--muted)}
+.tag-sold{color:var(--warn);font-size:10px;font-weight:800;letter-spacing:.5px}
 .cart-list{flex:1;overflow-y:auto;margin:14px 0}
 .cart-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
 .notice{font-size:12px;padding:9px 11px;border-radius:8px;margin-bottom:10px;display:none;background:var(--accent-soft);border:1px solid rgba(234,179,8,.35);color:var(--accent-bright);white-space:pre-wrap}
@@ -472,11 +481,32 @@ const SUPABASE_ANON_KEY = "sb_publishable_JoplUxXVcfBfb2dDltRyaQ_qk6b01jy";
 const PREVIEW_BUCKET = "485-previews";
 const CART_KEY = "485_music_cart_v2";
 const RETURN_URL = "https://lordmarshal-art.github.io/lordmarshal-audio-vault/";
-const LICENCE_NAMES = {
-  mp3_lease: "MP3 Lease",
-  wav_lease: "WAV Lease",
-  trackout_lease: "Trackout Lease",
-  exclusive: "Exclusive Rights"
+
+const LICENCE_INFO = {
+  mp3_lease: {
+    name: "MP3 Lease",
+    rights: "Non-exclusive · MP3 file · many buyers",
+    streams: "500K streams", videos: "1 video",
+    limited: false
+  },
+  wav_lease: {
+    name: "WAV Lease",
+    rights: "Non-exclusive · high-quality WAV · one buyer",
+    streams: "1M streams", videos: "2 videos",
+    limited: true
+  },
+  trackout_lease: {
+    name: "Trackout Lease",
+    rights: "Non-exclusive · separate stems for mixing · one buyer",
+    streams: "1M streams", videos: "2 videos",
+    limited: true
+  },
+  exclusive: {
+    name: "Exclusive Rights",
+    rights: "Full rights · beat removed from sale · earlier leases stay valid",
+    streams: "Unlimited streams", videos: "Unlimited videos",
+    limited: true
+  }
 };
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -516,10 +546,9 @@ function saveCart() {
   try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch {}
 }
 
-/* ---------- Product classification ---------- */
 const isBeat = p => p.product_type === "beat";
 
-/* ---------- Signed preview and artwork URLs (485-previews) ---------- */
+/* ---------- Signed preview and artwork URLs ---------- */
 async function signedPreviewUrl(path) {
   if (!path) return "";
   const cached = signedUrlCache.get(path);
@@ -538,11 +567,18 @@ function go(view) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-/* ---------- Genre filter ---------- */
 function setGenre(genre) {
   genreFilter = genre;
   document.querySelectorAll("#genreChips .chip").forEach(c => c.classList.toggle("active", c.dataset.g === genre));
   renderBeats();
+}
+
+/* ---------- Sold-state helper ---------- */
+function beatAvailability(p) {
+  const ex = p.licences?.find(l => l.license_type === "exclusive");
+  if (ex && (ex.sold_count > 0 || !ex.is_active)) return "exclusive_sold";
+  if (p.licences?.length && p.licences.every(l => !l.is_active || (l.max_sales !== null && l.sold_count >= l.max_sales))) return "sold_out";
+  return "available";
 }
 
 /* ---------- Cards ---------- */
@@ -550,19 +586,26 @@ function beatCardHTML(p) {
   const id = esc(p.id);
   const title = esc(p.title);
   const isNow = playingId === p.id && !audio.paused;
+  const state = beatAvailability(p);
   const tags = [p.bpm ? `${p.bpm} BPM` : null, p.musical_key, p.genre || p.category].filter(Boolean);
+
+  let badge = "";
+  if (state === "exclusive_sold") badge = `<span class="badge sold">Exclusive sold</span>`;
+  else if (state === "sold_out") badge = `<span class="badge sold">Sold out</span>`;
+
   return `
-    <article class="beat-card ${isNow ? "playing" : ""}" data-row="${id}">
+    <article class="beat-card ${isNow ? "playing" : ""} ${state !== "available" ? "unavailable" : ""}" data-row="${id}">
       <div class="beat-art">
         ${p.cover_url ? `<img src="${esc(p.cover_url)}" alt="${title} artwork" loading="lazy">` : "485"}
         ${p.preview_url ? `<button class="beat-art-play" type="button" data-play="${id}" aria-label="Play ${title}"><span>${isNow ? "Ⅱ" : "▶"}</span></button>` : ""}
       </div>
+      ${badge}
       <div class="beat-title">${title}</div>
       <div class="beat-sub">${esc(p.producer_name)} · ${esc(p.mood || "Studio instrumental")}</div>
       <div class="beat-tags">${tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
       <div class="beat-card-foot">
         <span class="beat-price">From ${fmtNgn(p.from_ngn)}</span>
-        <button class="btn sm" type="button" data-license="${id}">Licence</button>
+        <button class="btn sm" type="button" data-license="${id}" ${state === "available" ? "" : "disabled"}>${state === "available" ? "Licence" : "Unavailable"}</button>
       </div>
     </article>`;
 }
@@ -633,7 +676,7 @@ function renderAll() {
   renderPacks();
 }
 
-/* ---------- Licence picker (server-side availability is re-checked at checkout) ---------- */
+/* ---------- Licence picker with rights and limits ---------- */
 async function openLicense(id) {
   const beat = products.find(p => p.id === id);
   if (!beat) return;
@@ -660,14 +703,20 @@ async function openLicense(id) {
   }
 
   activeTiers = (data || []).map(row => {
+    const info = LICENCE_INFO[row.license_type] || { name: row.license_type, rights: "", streams: "", videos: "" };
     const soldOut = row.max_sales !== null && row.sold_count >= row.max_sales;
     const withdrawn = !row.is_active;
+    const unavailable = soldOut || withdrawn;
     return {
       id: row.id,
-      name: LICENCE_NAMES[row.license_type] || row.license_type,
+      type: row.license_type,
+      name: info.name,
+      rights: info.rights,
+      streams: info.streams,
+      videos: info.videos,
       price_ngn: Number(row.price_kobo || 0) / 100,
-      unavailable: soldOut || withdrawn,
-      reason: withdrawn ? "No longer available" : (soldOut ? "Sold" : "Official 485 MUSIC licence")
+      unavailable,
+      status: withdrawn ? "No longer available" : (soldOut ? "Sold" : "Available")
     };
   });
 
@@ -675,8 +724,15 @@ async function openLicense(id) {
   $("licOptions").innerHTML = activeTiers.length
     ? activeTiers.map((t, i) => `
       <button type="button" class="tier-opt ${first && t.id === first.id ? "selected" : ""}" data-tier="${i}" ${t.unavailable ? "disabled" : ""}>
-        <div><strong>${esc(t.name)}${t.unavailable ? " (SOLD)" : ""}</strong><span>${esc(t.reason)}</span></div>
-        <div class="tier-price">${t.unavailable ? "—" : fmtNgn(t.price_ngn)}</div>
+        <div class="tier-top">
+          <strong>${esc(t.name)}${t.unavailable ? ` <span class="tag-sold">· ${esc(t.status.toUpperCase())}</span>` : ""}</strong>
+          <span class="tier-price">${t.unavailable ? "—" : fmtNgn(t.price_ngn)}</span>
+        </div>
+        <div class="tier-rights"><span>${esc(t.rights)}</span></div>
+        <div class="tier-limits">
+          <span class="limit-chip">${esc(t.streams)}</span>
+          <span class="limit-chip">${esc(t.videos)}</span>
+        </div>
       </button>`).join("")
     : `<p class="sec-sub">No licences are available for this beat yet.</p>`;
 
@@ -827,7 +883,6 @@ async function checkout() {
   }
 }
 
-/* Returning from Paystack: the server verifies with Paystack. The URL alone never marks an order paid. */
 async function handlePaystackReturn() {
   const params = new URLSearchParams(window.location.search);
   const reference = params.get("reference") || params.get("trxref");
@@ -973,10 +1028,7 @@ $("authForm").addEventListener("submit", async e => {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: {
-          data: { display_name: displayName },
-          emailRedirectTo: RETURN_URL
-        }
+        options: { data: { display_name: displayName }, emailRedirectTo: RETURN_URL }
       });
       if (error) throw error;
       if (data.session) {
@@ -1019,7 +1071,19 @@ async function signOutUser() {
   authMessage("Signed out.");
 }
 
-/* ---------- Downloads & purchase history ---------- */
+/* ---------- Downloads: audio file plus licence agreement ---------- */
+function saveTextFile(filename, text) {
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 async function loadMyOrders() {
   if (!currentUser) return;
 
@@ -1068,7 +1132,7 @@ async function loadMyOrders() {
 
   $("purchaseHistory").innerHTML = data.map(o => {
     const items = (o.order_items || []).map(i =>
-      `${esc(i.product_title)}${i.license_type ? ` (${esc(LICENCE_NAMES[i.license_type] || i.license_type)})` : ""}`).join(", ");
+      `${esc(i.product_title)}${i.license_type ? ` (${esc(LICENCE_INFO[i.license_type]?.name || i.license_type)})` : ""}`).join(", ");
     return `
       <div class="order-card">
         <strong>${esc(String(o.status || "").replace(/_/g, " ").toUpperCase())}</strong>
@@ -1095,7 +1159,14 @@ async function downloadEntitlement(id, btn) {
     });
     const out = await res.json().catch(() => ({}));
     if (!res.ok || !out.signed_url) throw new Error(out.error || "Download unavailable.");
+
+    // Audio file
     window.open(out.signed_url, "_blank", "noopener,noreferrer");
+
+    // Licence agreement, saved next to the audio file
+    if (out.licence_text) {
+      saveTextFile(out.licence_filename || "Licence.txt", out.licence_text);
+    }
     await loadMyOrders();
   } catch (err) {
     authMessage(err.message, true);
@@ -1193,9 +1264,7 @@ async function requestPayout(vendorIdKnown) {
     currency: "NGN",
     status: "pending"
   });
-  if (error) {
-    return alert("Withdrawal could not be requested: " + error.message);
-  }
+  if (error) return alert("Withdrawal could not be requested: " + error.message);
   alert("Withdrawal requested. Payouts are processed manually after review.");
   await loadVendorAccountState();
 }
@@ -1261,15 +1330,15 @@ async function loadStore() {
       cover_image_path,preview_audio_path,created_at,
       product_categories(name),
       vendor_profiles(stage_name),
-      beat_details(bpm,musical_key,genre,mood)
+      beat_details(bpm,musical_key,genre,mood),
+      product_licenses(license_type,is_active,max_sales,sold_count)
     `)
     .eq("status", "approved")
     .order("created_at", { ascending: false });
 
   if (error) {
     $("statusText").textContent = "Catalogue unavailable";
-    const msg = `Could not load products: ${error.message}`;
-    $("homeBeatsList").innerHTML = `<p class="empty">${esc(msg)}</p>`;
+    $("homeBeatsList").innerHTML = `<p class="empty">${esc("Could not load products: " + error.message)}</p>`;
     $("homePacksGrid").innerHTML = "";
     return;
   }
@@ -1285,6 +1354,7 @@ async function loadStore() {
       signedPreviewUrl(row.cover_image_path),
       signedPreviewUrl(row.preview_audio_path)
     ]);
+    const prices = (row.product_licenses || []).map(l => Number(l.price_kobo || 0));
     return {
       id: row.id,
       title: row.title,
@@ -1294,10 +1364,11 @@ async function loadStore() {
       musical_key: musicalKey,
       genre,
       mood,
+      licences: row.product_licenses || [],
       category: row.product_categories?.name || (row.product_type === "beat" ? "Beats" : "Sample Packs"),
       producer_name: row.vendor_profiles?.stage_name || "485 MUSIC",
       price_ngn: Number(row.price_kobo || 0) / 100,
-      from_ngn: Number(row.price_kobo || 0) / 100,
+      from_ngn: (prices.length ? Math.min(...prices) : Number(row.price_kobo || 0)) / 100,
       cover_url: coverUrl,
       preview_url: previewUrl
     };
@@ -1306,7 +1377,7 @@ async function loadStore() {
   renderAll();
 }
 
-/* ---------- Event wiring (no inline handlers) ---------- */
+/* ---------- Event wiring ---------- */
 document.querySelectorAll("[data-go]").forEach(el => el.addEventListener("click", () => go(el.dataset.go)));
 document.querySelectorAll("[data-vibe]").forEach(el => el.addEventListener("click", () => {
   go(el.dataset.vibe);
@@ -1328,6 +1399,10 @@ document.addEventListener("click", e => {
   if (t.dataset.remove !== undefined) return removeFromCart(Number(t.dataset.remove));
   if (t.dataset.download) return downloadEntitlement(t.dataset.download, t);
   if (t.dataset.authMode) return setAuthMode(t.dataset.authMode);
+  if (t.id === "requestPayoutBtn" && currentUser) {
+    supabase.from("vendor_profiles").select("id").eq("user_id", currentUser.id).maybeSingle()
+      .then(({ data }) => { if (data) requestPayout(data.id); });
+  }
 });
 
 $("authButton").addEventListener("click", () => openAuth(currentUser ? "account" : "signin"));
@@ -1355,13 +1430,6 @@ $("pSeek").addEventListener("input", () => {
   }
 });
 $("pVol").addEventListener("input", () => { audio.volume = Number($("pVol").value); });
-
-document.addEventListener("click", e => {
-  if (e.target?.id === "requestPayoutBtn") {
-    supabase.from("vendor_profiles").select("id").eq("user_id", currentUser.id).maybeSingle()
-      .then(({ data }) => { if (data) requestPayout(data.id); });
-  }
-});
 
 loadCart();
 drawCart();
