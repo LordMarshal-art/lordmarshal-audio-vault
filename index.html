@@ -1160,10 +1160,8 @@ async function downloadEntitlement(id, btn) {
     const out = await res.json().catch(() => ({}));
     if (!res.ok || !out.signed_url) throw new Error(out.error || "Download unavailable.");
 
-    // Audio file
     window.open(out.signed_url, "_blank", "noopener,noreferrer");
 
-    // Licence agreement, saved next to the audio file
     if (out.licence_text) {
       saveTextFile(out.licence_filename || "Licence.txt", out.licence_text);
     }
@@ -1331,7 +1329,7 @@ async function loadStore() {
       product_categories(name),
       vendor_profiles(stage_name),
       beat_details(bpm,musical_key,genre,mood),
-      product_licenses(license_type,is_active,max_sales,sold_count)
+      product_licenses(license_type,price_kobo,is_active,max_sales,sold_count)
     `)
     .eq("status", "approved")
     .order("created_at", { ascending: false });
@@ -1354,7 +1352,8 @@ async function loadStore() {
       signedPreviewUrl(row.cover_image_path),
       signedPreviewUrl(row.preview_audio_path)
     ]);
-    const prices = (row.product_licenses || []).map(l => Number(l.price_kobo || 0));
+    const prices = (row.product_licenses || []).map(l => Number(l.price_kobo || 0)).filter(p => p > 0);
+    const lowestKobo = prices.length ? Math.min(...prices) : Number(row.price_kobo || 0);
     return {
       id: row.id,
       title: row.title,
@@ -1368,7 +1367,7 @@ async function loadStore() {
       category: row.product_categories?.name || (row.product_type === "beat" ? "Beats" : "Sample Packs"),
       producer_name: row.vendor_profiles?.stage_name || "485 MUSIC",
       price_ngn: Number(row.price_kobo || 0) / 100,
-      from_ngn: (prices.length ? Math.min(...prices) : Number(row.price_kobo || 0)) / 100,
+      from_ngn: lowestKobo / 100,
       cover_url: coverUrl,
       preview_url: previewUrl
     };
