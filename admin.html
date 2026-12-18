@@ -109,6 +109,14 @@
     async function checkSession() {
       const { data: { session } } = await db.auth.getSession();
       if (session) {
+        const { data: isAdmin, error } = await db.rpc("is_catalog_admin");
+        if (error || !isAdmin) {
+          authCard.classList.remove("hidden");
+          uploadCard.classList.add("hidden");
+          await db.auth.signOut();
+          logStatus("Administrator access required.");
+          return;
+        }
         authCard.classList.add("hidden");
         uploadCard.classList.remove("hidden");
         userBadge.textContent = `Logged in: ${session.user.email}`;
@@ -152,6 +160,20 @@
         const downloadFile = document.getElementById("download-file").files[0];
 
         if (!previewFile || !downloadFile) throw new Error("Select both a preview MP3 and a ZIP file.");
+        if (!Number.isSafeInteger(priceNgn) || priceNgn < 500) {
+          throw new Error("Enter a valid NGN price of at least 500.");
+        }
+        if (!/^audio\/(mpeg|mp3|wav|x-wav|wave)$/.test(previewFile.type) &&
+            !/\.mp3$/i.test(previewFile.name)) {
+          throw new Error("Preview must be an MP3 file.");
+        }
+        if (!/(zip|x-zip-compressed)/.test(downloadFile.type) &&
+            !/\.zip$/i.test(downloadFile.name)) {
+          throw new Error("Download must be a ZIP file.");
+        }
+        if (previewFile.size > 20 * 1024 * 1024) {
+          throw new Error("Preview audio exceeds 20 MB.");
+        }
         if (downloadFile.size > 50 * 1024 * 1024) {
           throw new Error(`ZIP is ${(downloadFile.size / 1024 / 1024).toFixed(1)} MB — exceeds Supabase Free 50 MB limit.`);
         }

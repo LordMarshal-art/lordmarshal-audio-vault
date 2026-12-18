@@ -27,6 +27,29 @@ function sanitizeFileName(name: string): string {
 }
 
 export async function uploadCatalogRelease(input: UploadCatalogReleaseInput) {
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData?.session) throw new Error("Sign in required.");
+  const { data: isAdmin, error: adminError } = await supabase.rpc("is_catalog_admin");
+  if (adminError || !isAdmin) throw new Error("Administrator access required.");
+
+  if (!input.title.trim()) throw new Error("A release title is required.");
+  if (!Number.isSafeInteger(input.priceCents) || input.priceCents < 0) {
+    throw new Error("Price must be a non-negative integer in cents.");
+  }
+  if (!input.coverFile || input.coverFile.size > 10 * 1024 * 1024 ||
+      !/^image\/(jpeg|png|webp)$/.test(input.coverFile.type)) {
+    throw new Error("Cover must be JPEG, PNG, or WebP under 10 MB.");
+  }
+  if (!input.previewFile || input.previewFile.size > 20 * 1024 * 1024 ||
+      !/^audio\/(mpeg|mp3|wav|x-wav|wave)$/.test(input.previewFile.type)) {
+    throw new Error("Preview must be audio under 20 MB.");
+  }
+  if (input.downloadFile &&
+      (input.downloadFile.size > 50 * 1024 * 1024 ||
+       !/(zip|x-zip-compressed)/.test(input.downloadFile.type))) {
+    throw new Error("Download must be a ZIP under 50 MB.");
+  }
+
   const uploaded: Array<{ bucket: '485-artwork' | '485-previews' | '485-downloads'; path: string }> = [];
   const stamp = Date.now();
   const safeSlug = sanitizeFileName(input.slug || input.title);

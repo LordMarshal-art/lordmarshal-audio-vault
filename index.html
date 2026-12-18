@@ -569,6 +569,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 const SUPABASE_URL = "https://jrupwyaggntgsulpaqyq.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_JoplUxXVcfBfb2dDltRyaQ_qk6b01jy";
+const ARTWORK_BUCKET = "485-artwork";
 const PREVIEW_BUCKET = "485-previews";
 const CART_KEY = "485_music_cart_v2";
 const RETURN_URL = "https://lordmarshal-art.github.io/lordmarshal-audio-vault/";
@@ -625,6 +626,14 @@ const fmtNgn = naira => {
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 }[c]));
+const safeRemoteUrl = value => {
+  try {
+    const url = new URL(String(value), window.location.origin);
+    return ["https:", "http:"].includes(url.protocol) ? url.href : "";
+  } catch {
+    return "";
+  }
+};
 
 /* ---------- Cart storage ---------- */
 function loadCart() {
@@ -640,13 +649,14 @@ function saveCart() {
 const isBeat = p => p.product_type === "beat";
 
 /* ---------- Signed preview and artwork URLs ---------- */
-async function signedPreviewUrl(path) {
+async function signedAssetUrl(bucket, path) {
   if (!path) return "";
-  const cached = signedUrlCache.get(path);
+  const cacheKey = `${bucket}:${path}`;
+  const cached = signedUrlCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now() + 60000) return cached.url;
-  const { data, error } = await supabase.storage.from(PREVIEW_BUCKET).createSignedUrl(path, 3600);
+  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 3600);
   if (error || !data?.signedUrl) return "";
-  signedUrlCache.set(path, { url: data.signedUrl, expiresAt: Date.now() + 3600000 });
+  signedUrlCache.set(cacheKey, { url: data.signedUrl, expiresAt: Date.now() + 3600000 });
   return data.signedUrl;
 }
 
@@ -675,8 +685,9 @@ function beatAvailability(p) {
 /* ---------- Cards ---------- */
 function artHTML(p, className = "") {
   const title = esc(p.title);
-  return p.cover_url
-    ? `<img src="${esc(p.cover_url)}" alt="${title} artwork" loading="lazy">`
+  const coverUrl = safeRemoteUrl(p.cover_url);
+  return coverUrl
+    ? `<img src="${esc(coverUrl)}" alt="${title} artwork" loading="lazy" referrerpolicy="no-referrer">`
     : `<span class="fallback">485</span>`;
 }
 
@@ -965,7 +976,8 @@ async function checkout() {
         "Authorization": `Bearer ${token}`
       },
       body: JSON.stringify({
-        items: cart.map(c => ({ product_id: c.product_id, license_id: c.license_id }))
+        items: cart.map(c => ({ product_id: c.product_id, license_id: c.license_id })),
+        idempotency_key: crypto.randomUUID()
       })
     });
 
@@ -1393,10 +1405,13 @@ async function togglePlay(id) {
     playingId = id;
     $("pTitle").textContent = product.title;
     $("pSub").textContent = [product.bpm ? `${product.bpm} BPM` : null, product.category].filter(Boolean).join(" · ");
-    $("pArt").innerHTML = product.cover_url ? `<img src="${esc(product.cover_url)}" alt="">` : `<img src="assets/file_000000008eb461f49ee76ad19ac72683.png" alt="">`;
+    const coverUrl = safeRemoteUrl(product.cover_url);
+    $("pArt").innerHTML = coverUrl ? `<img src="${esc(coverUrl)}" alt="" referrerpolicy="no-referrer">` : `<img src="assets/file_000000008eb461f49ee76ad19ac72683.png" alt="">`;
     $("pPlay").disabled = false;
     $("pSeek").disabled = false;
-    audio.src = product.preview_url;
+    const previewUrl = safeRemoteUrl(product.preview_url);
+    if (!previewUrl) throw new Error("Preview unavailable.");
+    audio.src = previewUrl;
     await audio.play();
     syncPlayer();
   } catch (err) {
@@ -1448,8 +1463,8 @@ async function loadStore() {
     const genre = detail?.genre ?? row.genre ?? null;
     const mood = detail?.mood ?? row.mood ?? null;
     const [coverUrl, previewUrl] = await Promise.all([
-      signedPreviewUrl(row.cover_image_path),
-      signedPreviewUrl(row.preview_audio_path)
+      signedAssetUrl(ARTWORK_BUCKET, row.cover_image_path),
+      signedAssetUrl(PREVIEW_BUCKET, row.preview_audio_path)
     ]);
     const prices = (row.product_licenses || []).map(l => Number(l.price_kobo || 0)).filter(p => p > 0);
     const lowestKobo = prices.length ? Math.min(...prices) : Number(row.price_kobo || 0);
