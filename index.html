@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#09090b">
-<meta name="description" content="485 MUSIC — Independent beat, sample pack and multi-vendor sound marketplace.">
+<meta name="description" content="485 MUSIC — Independent beat, sample pack and multi-vendor sound marketplace founded by Lord Marshal.">
 <title>485 MUSIC | Beats &amp; Sample Packs</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -26,7 +26,7 @@
 html{scroll-behavior:smooth}
 body{
   background:var(--bg);color:var(--text);font-family:"Inter",sans-serif;line-height:1.5;
-  padding-bottom:88px;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
+  padding-bottom:92px;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
   background-image:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(234,179,8,.10),transparent 60%);
   background-attachment:fixed;
 }
@@ -116,6 +116,15 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px
 .vibe-card strong{display:block;font-size:16px;margin-bottom:4px;font-family:"Plus Jakarta Sans",sans-serif}
 .vibe-card span{display:block;font-size:12px;color:var(--muted)}
 
+.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.info-card{
+  display:flex;flex-direction:column;gap:10px;padding:22px;border-radius:16px;
+  background:linear-gradient(165deg,var(--surface-2),var(--surface));border:1px solid var(--border)
+}
+.info-card h3{font-size:17px;color:var(--gold-bright)}
+.info-card p{font-size:13px;color:var(--muted);line-height:1.65;flex:1}
+.info-card .btn{align-self:flex-start;margin-top:4px;text-decoration:none}
+
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{padding:8px 15px;border-radius:99px;background:rgba(255,255,255,.03);border:1px solid var(--border);color:var(--muted);font-size:12px;font-weight:600;transition:.2s}
@@ -169,7 +178,8 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px
 .pack-card:hover{transform:translateY(-4px);border-color:rgba(234,179,8,.45);box-shadow:0 18px 40px -18px rgba(234,179,8,.4)}
 .pack-card.playing{border-color:var(--gold)}
 .pack-art{position:relative;aspect-ratio:16/10;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 30% 20%,#2a2110,#0c0c10);margin-bottom:14px;display:grid;place-items:center}
-.pack-art img{width:100%;height:100%;object-fit:cover}
+.pack-art img{width:100%;height:100%;object-fit:cover;display:block}
+.pack-art .fallback{font-family:"Plus Jakarta Sans",sans-serif;font-size:26px;font-weight:800;background:var(--gold-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .pack-play{position:absolute;bottom:12px;right:12px;width:40px;height:40px;border-radius:50%;background:var(--gold-grad);color:#0a0a0c;font-weight:800;box-shadow:0 6px 18px -6px rgba(234,179,8,.7)}
 .pack-card h3{font-size:17px;margin-bottom:4px;font-family:"Plus Jakarta Sans",sans-serif}
 .pack-card p{font-size:12px;color:var(--muted);flex:1}
@@ -230,14 +240,14 @@ footer{position:relative;margin-top:40px;padding:44px 0 36px;border-top:1px soli
 /* PLAYER */
 .player-bar{
   position:fixed;left:0;right:0;bottom:0;z-index:150;height:76px;
-  background:rgba(8,8,10,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  background:rgba(8,8,10,.94);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
   border-top:1px solid rgba(234,179,8,.25);
   display:grid;grid-template-columns:1fr 1.6fr 1fr;align-items:center;gap:14px;
   padding:0 max(16px,calc((100vw - 1160px)/2))
 }
 .p-track{display:flex;align-items:center;gap:12px;min-width:0}
 .p-art{width:46px;height:46px;border-radius:10px;background:radial-gradient(circle,#2a2110,#0c0c10);border:1px solid rgba(234,179,8,.25);overflow:hidden;display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--gold-bright);flex-shrink:0}
-.p-art img{width:100%;height:100%;object-fit:cover}
+.p-art img{width:100%;height:100%;object-fit:cover;display:block}
 .p-title{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p-sub{font-size:11px;color:var(--muted)}
 .p-center{display:flex;flex-direction:column;align-items:center;gap:4px}
@@ -259,6 +269,7 @@ footer{position:relative;margin-top:40px;padding:44px 0 36px;border-top:1px soli
 
 @media(max-width:820px){
   .vibe-grid{grid-template-columns:repeat(2,1fr)}
+  .info-grid{grid-template-columns:1fr}
   .pack-grid{grid-template-columns:repeat(2,1fr)}
   .beat-card{flex-basis:255px}
 }
@@ -270,7 +281,7 @@ footer{position:relative;margin-top:40px;padding:44px 0 36px;border-top:1px soli
   .nav-actions{gap:5px}
   .nav-actions .btn{padding:7px 9px;font-size:11px}
   .pack-grid{grid-template-columns:1fr}
-  .player-bar{grid-template-columns:1fr auto;gap:8px}
+  .player-bar{position:fixed;left:0;right:0;bottom:0;grid-template-columns:1fr auto;gap:8px;padding:0 12px}
   .p-vol{display:none}
   .p-bar{max-width:180px}
   .beat-card{flex-basis:82%;max-width:310px;padding:10px}
@@ -365,6 +376,35 @@ footer{position:relative;margin-top:40px;padding:44px 0 36px;border-top:1px soli
       <div class="pack-grid" id="homePacksGrid"></div>
     </div>
   </div>
+
+  <div class="sec" id="about-partner" style="border-top:1px solid var(--border)">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">Founder &amp; Partnerships</div>
+          <h2>About <span class="gold-text">Lord Marshal</span> &amp; 485 MUSIC</h2>
+          <p class="sec-sub">Independent sound infrastructure for recording artists, producers, and creators.</p>
+        </div>
+      </div>
+      <div class="info-grid">
+        <article class="info-card">
+          <h3>The Founder</h3>
+          <p>Founded by producer and sound architect Lord Marshal, 485 MUSIC was built to make high-grade instrumentals, stems, and drum kits straightforward to licence—with transparent rights and immediate file delivery.</p>
+          <button class="btn ghost sm" type="button" data-go="beats">Explore Catalogue</button>
+        </article>
+        <article class="info-card">
+          <h3>Partner &amp; Sell With Us</h3>
+          <p>Producers, beatmakers, and sound designers can apply for Vendor Studio access to publish approved beats and sample packs on 485 MUSIC and earn from every completed order.</p>
+          <button class="btn ghost sm" type="button" id="openVendorApplyBtn">Apply as Vendor</button>
+        </article>
+        <article class="info-card">
+          <h3>Customer Affiliate Program</h3>
+          <p>Artists, engineers, and music pages can partner with us as affiliates—sharing 485 MUSIC releases and kits with their audience to earn commission on qualified referrals.</p>
+          <a class="btn ghost sm" href="mailto:marshaladams1@gmail.com?subject=485%20MUSIC%20Affiliate%20Partnership">Join Affiliate Program</a>
+        </article>
+      </div>
+    </div>
+  </div>
 </section>
 
 <section class="view" id="view-beats">
@@ -418,17 +458,21 @@ footer{position:relative;margin-top:40px;padding:44px 0 36px;border-top:1px soli
       <div class="footer-brand">
         <img src="assets/file_000000006a9c62468bbbedda563b905f.png" alt="Lord Marshal monogram">
         <div>
-          <strong class="gold-text">485 MUSIC</strong>
-          <small>Black &amp; Gold Digital Sound Marketplace</small>
+          <strong class="gold-text">Lord Marshal</strong>
+          <small>Founder &amp; Producer · 485 MUSIC</small>
         </div>
       </div>
       <div class="footer-links">
+        <a href="https://youtube.com/@lordmarshal?si=jWj3WCMG466aIGGH" target="_blank" rel="noopener noreferrer">YouTube</a>
+        <a href="https://x.com/_LordMarshal" target="_blank" rel="noopener noreferrer">X</a>
+        <a href="https://www.instagram.com/_lordmarshal?lqvp=ZjdlbmtvZTJldGlw" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <a href="https://whatsapp.com/channel/0029Vb90I0PAojYqUofNGl1S" target="_blank" rel="noopener noreferrer">WhatsApp Channel</a>
         <a href="terms.html">Terms</a>
         <a href="refunds.html">Refund Policy</a>
         <a href="mailto:marshaladams1@gmail.com">Contact</a>
       </div>
     </div>
-    <p class="footer-fine">NGN checkout via Paystack · Private digital delivery · Prod. by LordMarshal</p>
+    <p class="footer-fine">NGN checkout via Paystack · Private digital delivery · 485 MUSIC</p>
   </div>
 </footer>
 
@@ -649,13 +693,33 @@ function saveCart() {
 const isBeat = p => p.product_type === "beat";
 
 /* ---------- Signed preview and artwork URLs ---------- */
-async function signedAssetUrl(bucket, path) {
+function normaliseStoragePath(bucket, rawPath) {
+  let path = String(rawPath || "").trim().replace(/^\/+/, "");
   if (!path) return "";
+  const bucketPrefix = `${bucket}/`;
+  if (path.startsWith(bucketPrefix)) {
+    path = path.slice(bucketPrefix.length);
+  }
+  return path;
+}
+
+async function signedAssetUrl(bucket, rawPath) {
+  if (!rawPath) return "";
+  const str = String(rawPath).trim();
+  if (/^https?:\/\//i.test(str)) return str;
+
+  const path = normaliseStoragePath(bucket, str);
+  if (!path) return "";
+
   const cacheKey = `${bucket}:${path}`;
   const cached = signedUrlCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now() + 60000) return cached.url;
+
   const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 3600);
-  if (error || !data?.signedUrl) return "";
+  if (error || !data?.signedUrl) {
+    console.warn("Asset URL failed", { bucket, path, error });
+    return "";
+  }
   signedUrlCache.set(cacheKey, { url: data.signedUrl, expiresAt: Date.now() + 3600000 });
   return data.signedUrl;
 }
@@ -683,12 +747,14 @@ function beatAvailability(p) {
 }
 
 /* ---------- Cards ---------- */
-function artHTML(p, className = "") {
+function artHTML(p) {
   const title = esc(p.title);
   const coverUrl = safeRemoteUrl(p.cover_url);
-  return coverUrl
-    ? `<img src="${esc(coverUrl)}" alt="${title} artwork" loading="lazy" referrerpolicy="no-referrer">`
-    : `<span class="fallback">485</span>`;
+  if (!coverUrl) return `<span class="fallback">485</span>`;
+  return `
+    <img src="${esc(coverUrl)}" alt="${title} artwork" loading="lazy" referrerpolicy="no-referrer"
+      onerror="this.style.display='none';this.nextElementSibling.style.display='inline';">
+    <span class="fallback" style="display:none">485</span>`;
 }
 
 function beatCardHTML(p) {
@@ -1073,11 +1139,14 @@ function setAuthMode(mode) {
   $("accountPanel").hidden = true;
 }
 
-function openAuth(panel = "signin") {
+function openAuth(panel = "signin", initialTab = "orders") {
   clearAuthMessage();
-  if (panel === "account" && currentUser) showAccountPanel();
-  else if (currentUser && panel !== "signin") showAccountPanel();
-  else setAuthMode("signin");
+  if (!currentUser) {
+    setAuthMode(panel === "signup" ? "signup" : "signin");
+    $("authModal").classList.add("open");
+    return;
+  }
+  showAccountPanel(initialTab);
   $("authModal").classList.add("open");
 }
 function closeAuth() { $("authModal").classList.remove("open"); }
@@ -1091,12 +1160,12 @@ function switchAccountTab(tab) {
   if (!orders) loadVendorAccountState();
 }
 
-function showAccountPanel() {
+function showAccountPanel(initialTab = "orders") {
   if (!currentUser) return;
   $("authFormPanel").hidden = true;
   $("accountPanel").hidden = false;
   $("authUserEmail").textContent = currentUser.email || "Signed-in user";
-  switchAccountTab("orders");
+  switchAccountTab(initialTab);
   loadMyOrders();
 }
 
@@ -1406,7 +1475,9 @@ async function togglePlay(id) {
     $("pTitle").textContent = product.title;
     $("pSub").textContent = [product.bpm ? `${product.bpm} BPM` : null, product.category].filter(Boolean).join(" · ");
     const coverUrl = safeRemoteUrl(product.cover_url);
-    $("pArt").innerHTML = coverUrl ? `<img src="${esc(coverUrl)}" alt="" referrerpolicy="no-referrer">` : `<img src="assets/file_000000008eb461f49ee76ad19ac72683.png" alt="">`;
+    $("pArt").innerHTML = coverUrl
+      ? `<img src="${esc(coverUrl)}" alt="" referrerpolicy="no-referrer" onerror="this.src='assets/file_000000008eb461f49ee76ad19ac72683.png';">`
+      : `<img src="assets/file_000000008eb461f49ee76ad19ac72683.png" alt="">`;
     $("pPlay").disabled = false;
     $("pSeek").disabled = false;
     const previewUrl = safeRemoteUrl(product.preview_url);
@@ -1518,7 +1589,8 @@ document.addEventListener("click", e => {
   }
 });
 
-$("authButton").addEventListener("click", () => openAuth(currentUser ? "account" : "signin"));
+$("authButton").addEventListener("click", () => openAuth(currentUser ? "account" : "signin", "orders"));
+$("openVendorApplyBtn").addEventListener("click", () => openAuth(currentUser ? "account" : "signup", "vendor"));
 $("cartButton").addEventListener("click", openCart);
 $("cartClose").addEventListener("click", closeCart);
 $("cartDrawer").addEventListener("click", e => { if (e.target.id === "cartDrawer") closeCart(); });
