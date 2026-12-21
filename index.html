@@ -615,6 +615,7 @@ const SUPABASE_URL = "https://jrupwyaggntgsulpaqyq.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_JoplUxXVcfBfb2dDltRyaQ_qk6b01jy";
 const ARTWORK_BUCKET = "485-artwork";
 const PREVIEW_BUCKET = "485-previews";
+const ARTWORK_USE_SIGNED_URLS = false;
 const CART_KEY = "485_music_cart_v2";
 const RETURN_URL = "https://lordmarshal-art.github.io/lordmarshal-audio-vault/";
 
@@ -671,8 +672,10 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 }[c]));
 const safeRemoteUrl = value => {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
   try {
-    const url = new URL(String(value), window.location.origin);
+    const url = new URL(raw, window.location.origin);
     return ["https:", "http:"].includes(url.protocol) ? url.href : "";
   } catch {
     return "";
@@ -696,27 +699,61 @@ const isBeat = p => p.product_type === "beat";
 function normaliseStoragePath(bucket, rawPath) {
   let path = String(rawPath || "").trim().replace(/^\/+/, "");
   if (!path) return "";
-  const bucketPrefix = `${bucket}/`;
-  if (path.startsWith(bucketPrefix)) {
-    path = path.slice(bucketPrefix.length);
+  const prefixes = [...new Set([bucket, ARTWORK_BUCKET, PREVIEW_BUCKET])];
+  let strippedPrefix = true;
+  while (strippedPrefix) {
+    strippedPrefix = false;
+    for (const prefix of prefixes) {
+      if (path.startsWith(`${prefix}/`)) {
+        path = path.slice(prefix.length + 1);
+        strippedPrefix = true;
+        break;
+      }
+    }
   }
   return path;
 }
 
-async function signedAssetUrl(bucket, rawPath) {
-  if (!rawPath) return "";
-  const str = String(rawPath).trim();
+function publicAssetUrl(bucket, path) {
+  const { data } = supabase.storage.from(bucket).getPublicUrl(path);
+  return data?.publicUrl || "";
+}
+
+function isStorageAccessDenied(error) {
+  const status = Number(error?.status || error?.statusCode);
+  return status === 403 || error?.code === "42501" ||
+    /access[\s-]*denied|permission[\s-]*denied|is_485_admin/i.test(error?.message || "");
+}
+
+async function signedAssetUrl(bucket, rawPath, options = {}) {
+  const str = String(rawPath ?? "").trim();
+  if (!str) return "";
   if (/^https?:\/\//i.test(str)) return str;
 
   const path = normaliseStoragePath(bucket, str);
   if (!path) return "";
+  if (bucket === ARTWORK_BUCKET && !ARTWORK_USE_SIGNED_URLS) {
+    const publicUrl = publicAssetUrl(bucket, path);
+    if (!publicUrl) console.warn("Public artwork URL unavailable", { bucket, path });
+    return publicUrl;
+  }
 
   const cacheKey = `${bucket}:${path}`;
   const cached = signedUrlCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now() + 60000) return cached.url;
 
-  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 3600);
+  let data;
+  let error;
+  try {
+    ({ data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 3600));
+  } catch (requestError) {
+    error = requestError;
+  }
   if (error || !data?.signedUrl) {
+    if (bucket === PREVIEW_BUCKET && options.publicFallbackOnAccessDenied && isStorageAccessDenied(error)) {
+      console.warn("Signed preview denied; using the public preview URL.", { bucket, path, error });
+      return publicAssetUrl(bucket, path);
+    }
     console.warn("Asset URL failed", { bucket, path, error });
     return "";
   }
@@ -1505,6 +1542,7 @@ audio.addEventListener("ended", syncPlayer);
 
 /* ---------- Catalogue ---------- */
 async function loadStore() {
+  signedUrlCache.clear();
   $("statusText").textContent = "Loading catalogue...";
   const { data, error } = await supabase
     .from("products")
@@ -1535,7 +1573,7 @@ async function loadStore() {
     const mood = detail?.mood ?? row.mood ?? null;
     const [coverUrl, previewUrl] = await Promise.all([
       signedAssetUrl(ARTWORK_BUCKET, row.cover_image_path),
-      signedAssetUrl(PREVIEW_BUCKET, row.preview_audio_path)
+      signedAssetUrl(PREVIEW_BUCKET, row.preview_audio_path, { publicFallbackOnAccessDenied: true })
     ]);
     const prices = (row.product_licenses || []).map(l => Number(l.price_kobo || 0)).filter(p => p > 0);
     const lowestKobo = prices.length ? Math.min(...prices) : Number(row.price_kobo || 0);
