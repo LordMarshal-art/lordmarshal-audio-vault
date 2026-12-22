@@ -12,8 +12,14 @@ Deno.serve(async (req) => {
     const expected = await hmacSha512(secret, rawBody);
     if (!safeHexEqual(signature, expected)) return json({ error: "Invalid signature" }, 401);
 
-    const event = JSON.parse(rawBody);
-    const eventId = String(event?.id ?? event?.data?.id ?? event?.data?.reference ?? "");
+    let event: any;
+    try {
+      event = JSON.parse(rawBody);
+    } catch {
+      return json({ error: "Malformed JSON" }, 400);
+    }
+
+    const eventId = deriveEventId(event);
     if (!eventId) return json({ error: "Missing event identifier" }, 400);
 
     const supabase = createClient(
@@ -135,6 +141,28 @@ async function hmacSha512(secret: string, payload: string) {
   );
   const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
   return [...new Uint8Array(signature)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function deriveEventId(event: any): string {
+  const eventType = typeof event?.event === "string" ? event.event : "unknown";
+  const explicitId = event?.id ?? event?.data?.id;
+  if (explicitId !== undefined && explicitId !== null && String(explicitId)) {
+    return String(explicitId);
+  }
+
+  const subscriptionCode =
+    event?.data?.subscription?.subscription_code ??
+    event?.data?.subscription_code;
+  if (typeof subscriptionCode === "string" && subscriptionCode) {
+    return `${eventType}:subscription:${subscriptionCode}`;
+  }
+
+  const reference = event?.data?.reference;
+  if (typeof reference === "string" && reference) {
+    return `${eventType}:reference:${reference}`;
+  }
+
+  return "";
 }
 
 function safeHexEqual(left: string, right: string) {
