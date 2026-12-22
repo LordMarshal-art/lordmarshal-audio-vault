@@ -7,6 +7,7 @@
 <meta name="description" content="485 MUSIC — Independent beat, sample pack and multi-vendor sound marketplace founded by Lord Marshal.">
 <title>485 MUSIC | Beats &amp; Sample Packs</title>
 
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -308,9 +309,11 @@ footer{position:relative;margin-top:40px;padding:44px 0 36px;border-top:1px soli
       <button class="nav-tab active" type="button" data-go="home">Home</button>
       <button class="nav-tab" type="button" data-go="beats">Beats</button>
       <button class="nav-tab" type="button" data-go="packs">Sample Packs</button>
+      <button class="nav-tab" type="button" data-go="vsts">VSTs &amp; Plugins</button>
     </div>
 
     <div class="nav-actions">
+      <button class="btn ghost sm" id="currencyToggle" type="button" aria-label="Toggle display currency">NGN ₦</button>
       <button class="btn ghost sm" id="authButton" type="button">Sign In</button>
       <button class="btn sm" id="cartButton" type="button">Cart <span class="badge-count" id="cartBadge">0</span></button>
     </div>
@@ -329,6 +332,7 @@ footer{position:relative;margin-top:40px;padding:44px 0 36px;border-top:1px soli
       <div class="hero-cta">
         <button class="btn" type="button" data-go="beats">Browse Beats</button>
         <button class="btn ghost" type="button" data-go="packs">Explore Sample Packs</button>
+        <button class="btn ghost" type="button" data-go="vsts">VSTs &amp; Plugins</button>
       </div>
       <div class="hero-stats">
         <div><strong>4</strong>Licence tiers</div>
@@ -353,6 +357,7 @@ footer{position:relative;margin-top:40px;padding:44px 0 36px;border-top:1px soli
         <button class="vibe-card" type="button" data-vibe="beats" data-genre="Afrobeats"><strong>Afrobeats</strong><span>Grooves, percussion &amp; melodies</span></button>
         <button class="vibe-card" type="button" data-vibe="beats" data-genre="Amapiano"><strong>Amapiano</strong><span>Log drums &amp; deep chords</span></button>
         <button class="vibe-card" type="button" data-vibe="packs"><strong>Drum &amp; Sample Packs</strong><span>WAV kits &amp; studio vaults</span></button>
+        <button class="vibe-card" type="button" data-vibe="vsts"><strong>VSTs &amp; Plugins</strong><span>Production tools &amp; instruments</span></button>
       </div>
     </div>
   </div>
@@ -446,6 +451,18 @@ footer{position:relative;margin-top:40px;padding:44px 0 36px;border-top:1px soli
         <input class="search-input" id="packSearch" type="search" placeholder="Search sample packs...">
       </div>
       <div class="pack-grid" id="allPacksGrid"></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="view-vsts">
+  <div class="sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><div class="eyebrow">Catalogue</div><h1>VSTs &amp; Plugins</h1><p class="sec-sub">Effects, instruments and production tools</p></div>
+        <input class="search-input" id="vstSearch" type="search" placeholder="Search VSTs or plugins...">
+      </div>
+      <div class="pack-grid" id="allVstsGrid"></div>
     </div>
   </div>
 </section>
@@ -613,6 +630,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 const SUPABASE_URL = "https://jrupwyaggntgsulpaqyq.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_JoplUxXVcfBfb2dDltRyaQ_qk6b01jy";
+const USD_NGN_RATE = 1500;
 const ARTWORK_BUCKET = "485-artwork";
 const PREVIEW_BUCKET = "485-previews";
 const ARTWORK_USE_SIGNED_URLS = false;
@@ -657,6 +675,7 @@ let selectedTier = null;
 let currentUser = null;
 let authMode = "signin";
 let playingId = null;
+let displayCurrency = localStorage.getItem("485_music_currency") === "USD" ? "USD" : "NGN";
 
 const signedUrlCache = new Map();
 const audio = new Audio();
@@ -667,6 +686,14 @@ const $ = id => document.getElementById(id);
 const fmtNgn = naira => {
   const n = Number(naira) || 0;
   return n === 0 ? "FREE" : "₦" + n.toLocaleString("en-NG");
+};
+const fmtPrice = naira => {
+  const ngn = Number(naira) || 0;
+  if (ngn === 0) return "FREE";
+  const usd = ngn / USD_NGN_RATE;
+  const ngnText = "₦" + ngn.toLocaleString("en-NG");
+  const usdText = "$" + usd.toLocaleString("en-US", { minimumFractionDigits: usd % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  return displayCurrency === "USD" ? `${usdText} (~${ngnText})` : `${ngnText} (~${usdText})`;
 };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -694,6 +721,8 @@ function saveCart() {
 }
 
 const isBeat = p => p.product_type === "beat";
+const isVst = p => /vst|plugin/i.test(`${p.product_type || ""} ${p.category || ""}`);
+const isPack = p => !isBeat(p) && !isVst(p);
 
 /* ---------- Signed preview and artwork URLs ---------- */
 function normaliseStoragePath(bucket, rawPath) {
@@ -867,17 +896,27 @@ function renderBeats() {
 
 function renderPacks() {
   const q = $("packSearch").value.trim().toLowerCase();
-  const packs = products.filter(p => !isBeat(p)).filter(p =>
+  const packs = products.filter(isPack).filter(p =>
     !q || [p.title, p.description, p.category, p.producer_name].join(" ").toLowerCase().includes(q));
   $("allPacksGrid").innerHTML = packs.length
     ? packs.map(packCardHTML).join("")
     : `<p class="empty">No sample packs match your search.</p>`;
 }
 
+function renderVsts() {
+  const q = $("vstSearch").value.trim().toLowerCase();
+  const vsts = products.filter(isVst).filter(p =>
+    !q || [p.title, p.description, p.category, p.producer_name].join(" ").toLowerCase().includes(q));
+  $("allVstsGrid").innerHTML = vsts.length
+    ? vsts.map(packCardHTML).join("")
+    : `<p class="empty">No VSTs or plugins match your search.</p>`;
+}
+
 function renderAll() {
   const beats = products.filter(isBeat);
-  const packs = products.filter(p => !isBeat(p));
-  $("statusText").textContent = `${beats.length} beat${beats.length === 1 ? "" : "s"} · ${packs.length} pack${packs.length === 1 ? "" : "s"} live`;
+  const packs = products.filter(isPack);
+  const vsts = products.filter(isVst);
+  $("statusText").textContent = `${beats.length} beat${beats.length === 1 ? "" : "s"} · ${packs.length} pack${packs.length === 1 ? "" : "s"} · ${vsts.length} VST/plugin${vsts.length === 1 ? "" : "s"} live`;
   $("homeBeatsList").innerHTML = beats.slice(0, 6).map(beatCardHTML).join("") || `<p class="empty" style="min-width:260px">Approved beats will appear here.</p>`;
   $("homePacksGrid").innerHTML = packs.slice(0, 3).map(packCardHTML).join("") || `<p class="empty">Approved sample packs will appear here.</p>`;
 
@@ -886,6 +925,7 @@ function renderAll() {
 
   renderBeats();
   renderPacks();
+  renderVsts();
 }
 
 /* ---------- Licence picker with rights and limits ---------- */
@@ -1610,6 +1650,7 @@ $("beatSearch").addEventListener("input", renderBeats);
 $("bpmSelect").addEventListener("change", renderBeats);
 $("keySelect").addEventListener("change", renderBeats);
 $("packSearch").addEventListener("input", renderPacks);
+$("vstSearch").addEventListener("input", renderVsts);
 
 document.addEventListener("click", e => {
   const t = e.target.closest("button");

@@ -4,7 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>485 MUSIC — Producer Dashboard</title>
+  <link rel="manifest" href="manifest.webmanifest" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="lib/uploadStudioPro.js"></script>
   <style>
     :root {
       --bg: #0a0a0a;
@@ -75,6 +77,17 @@
         <label>Price (NGN ₦)</label>
         <input type="number" id="price" placeholder="15000" min="500" required />
 
+        <label for="bpm">BPM</label>
+        <input type="number" id="bpm" min="40" max="240" placeholder="Detected or manual BPM" />
+
+        <label for="manual-bpm">Manual BPM Override</label>
+        <input type="number" id="manual-bpm" min="40" max="240" placeholder="Optional override" />
+
+        <label for="musical-key">Musical Key</label>
+        <select id="musical-key"></select>
+
+        <button type="button" id="generate-key-bpm-btn" disabled>Generate Key &amp; BPM</button>
+
         <label>Preview Audio (.mp3 — goes to 485-previews)</label>
         <input type="file" id="preview-file" accept="audio/*" required />
 
@@ -107,39 +120,103 @@
 
     // Check active session on load
     async function checkSession() {
-      const { data: { session } } = await db.auth.getSession();
-      if (session) {
-        const { data: isAdmin, error } = await db.rpc("is_catalog_admin");
-        if (error || !isAdmin) {
+      try {
+        const { data: { session }, error: sessionErr } = await db.auth.getSession();
+        if (sessionErr) {
           authCard.classList.remove("hidden");
           uploadCard.classList.add("hidden");
-          await db.auth.signOut();
-          logStatus("Administrator access required.");
+          logStatus(`Session Error: ${sessionErr.message}`);
           return;
         }
-        authCard.classList.add("hidden");
-        uploadCard.classList.remove("hidden");
-        userBadge.textContent = `Logged in: ${session.user.email}`;
-        logStatus("Authenticated. Ready to upload.");
-      } else {
+        if (session) {
+          const { data: isAdmin, error: rpcErr } = await db.rpc("is_catalog_admin");
+          if (rpcErr) {
+            authCard.classList.remove("hidden");
+            uploadCard.classList.add("hidden");
+            await db.auth.signOut();
+            logStatus(`Admin check failed (${rpcErr.code || "RPC"}): ${rpcErr.message}`);
+            return;
+          }
+          if (!isAdmin) {
+            authCard.classList.remove("hidden");
+            uploadCard.classList.add("hidden");
+            await db.auth.signOut();
+            logStatus("Administrator access required for this account.");
+            return;
+          }
+          authCard.classList.add("hidden");
+          uploadCard.classList.remove("hidden");
+          document.getElementById("generate-key-bpm-btn").disabled = false;
+          userBadge.textContent = `Logged in: ${session.user.email}`;
+          logStatus("Authenticated. Ready to upload.");
+        } else {
+          authCard.classList.remove("hidden");
+          uploadCard.classList.add("hidden");
+        }
+      } catch (err) {
         authCard.classList.remove("hidden");
         uploadCard.classList.add("hidden");
+        logStatus(`Auth check exception: ${err.message || err}`);
       }
     }
 
-    document.getElementById("login-btn").addEventListener("click", async () => {
+    const loginBtn = document.getElementById("login-btn");
+    loginBtn.addEventListener("click", async () => {
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
+      if (!email || !password) {
+        return logStatus("Enter both email and password.");
+      }
+      loginBtn.disabled = true;
       logStatus("Signing in...");
-      const { error } = await db.auth.signInWithPassword({ email, password });
-      if (error) return logStatus(`Auth Error: ${error.message}`);
-      checkSession();
+      try {
+        const { error } = await db.auth.signInWithPassword({ email, password });
+        if (error) {
+          logStatus(`Auth Error (${error.status || ""}): ${error.message}`);
+          return;
+        }
+        await checkSession();
+      } catch (err) {
+        logStatus(`Sign-in exception: ${err.message || err}`);
+      } finally {
+        loginBtn.disabled = false;
+      }
     });
 
     document.getElementById("logout-btn").addEventListener("click", async () => {
       await db.auth.signOut();
+      document.getElementById("generate-key-bpm-btn").disabled = true;
       logStatus("Signed out.");
       checkSession();
+    });
+
+    const studioPro = window.UploadStudioPro;
+    const musicalKey = document.getElementById("musical-key");
+    musicalKey.innerHTML = studioPro.MUSICAL_KEYS
+      .map(key => `<option value="${key}">${key}</option>`)
+      .join("");
+
+    document.getElementById("generate-key-bpm-btn").addEventListener("click", async () => {
+      const button = document.getElementById("generate-key-bpm-btn");
+      const previewFile = document.getElementById("preview-file").files[0];
+      const manualBpm = Number(document.getElementById("manual-bpm").value);
+      const genre = document.getElementById("category").value;
+      try {
+        button.disabled = true;
+        let bpm;
+        if (Number.isSafeInteger(manualBpm) && manualBpm >= 40 && manualBpm <= 240) {
+          bpm = manualBpm;
+        } else {
+          bpm = await studioPro.detectBpmFromAudio(previewFile, genre);
+        }
+        document.getElementById("bpm").value = bpm;
+        musicalKey.value = studioPro.pickRandomKey();
+        logStatus(`Generated BPM ${bpm} and key ${musicalKey.value}.`);
+      } catch (err) {
+        logStatus(`Key & BPM generation failed: ${err.message || err}`);
+      } finally {
+        button.disabled = false;
+      }
     });
 
     // Slug helper so filenames don't break URLs with spaces/special chars
