@@ -845,7 +845,7 @@ function beatCardHTML(p) {
       <div class="beat-sub">${esc(p.producer_name)} · ${esc(p.mood || "Studio instrumental")}</div>
       <div class="beat-tags">${tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
       <div class="beat-card-foot">
-        <span class="beat-price">From ${fmtNgn(p.from_ngn)}</span>
+        <span class="beat-price">From ${fmtPrice(p.from_ngn)}</span>
         <button class="btn sm" type="button" data-license="${id}" ${state === "available" ? "" : "disabled"}>${state === "available" ? "Licence" : "Unavailable"}</button>
       </div>
     </article>`;
@@ -865,7 +865,7 @@ function packCardHTML(p) {
       <h3>${title}</h3>
       <p>${esc(p.description || "Studio sound kit")}</p>
       <div class="pack-foot">
-        <strong style="font-size:15px;color:var(--gold-bright)">${fmtNgn(p.price_ngn)}</strong>
+        <strong style="font-size:15px;color:var(--gold-bright)">${fmtPrice(p.price_ngn)}</strong>
         <button class="btn sm" type="button" data-add-pack="${id}">Add to Cart</button>
       </div>
     </article>`;
@@ -978,7 +978,7 @@ async function openLicense(id) {
       <button type="button" class="tier-opt ${first && t.id === first.id ? "selected" : ""}" data-tier="${i}" ${t.unavailable ? "disabled" : ""}>
         <div class="tier-top">
           <strong>${esc(t.name)}${t.unavailable ? ` <span class="tag-sold">· ${esc(t.status.toUpperCase())}</span>` : ""}</strong>
-          <span class="tier-price">${t.unavailable ? "—" : fmtNgn(t.price_ngn)}</span>
+          <span class="tier-price">${t.unavailable ? "—" : fmtPrice(t.price_ngn)}</span>
         </div>
         <div class="tier-rights"><span>${esc(t.rights)}</span></div>
         <div class="tier-limits">
@@ -995,7 +995,7 @@ async function openLicense(id) {
 function updateLicenceButton() {
   if (selectedTier) {
     $("licConfirmBtn").disabled = false;
-    $("licConfirmBtn").textContent = `Add ${selectedTier.name} — ${fmtNgn(selectedTier.price_ngn)}`;
+    $("licConfirmBtn").textContent = `Add ${selectedTier.name} — ${fmtPrice(selectedTier.price_ngn)}`;
   } else {
     $("licConfirmBtn").disabled = true;
     $("licConfirmBtn").textContent = "No licence available";
@@ -1085,12 +1085,12 @@ function drawCart() {
     <div class="cart-item">
       <div>
         <strong>${esc(item.title)}</strong>
-        <div class="muted" style="font-size:11px">${esc(item.sub)} · ${fmtNgn(item.price_ngn)}</div>
+        <div class="muted" style="font-size:11px">${esc(item.sub)} · ${fmtPrice(item.price_ngn)}</div>
       </div>
       <button type="button" data-remove="${i}" style="background:none;color:var(--gold-bright);font-size:12px;font-weight:600">Remove</button>
     </div>`).join("");
   const total = cart.reduce((sum, i) => sum + (Number(i.price_ngn) || 0), 0);
-  $("cartTotal").textContent = `Total: ${fmtNgn(total)}`;
+  $("cartTotal").textContent = `Total: ${fmtPrice(total)} (checkout in NGN)`;
 }
 
 async function checkout() {
@@ -1651,6 +1651,29 @@ $("bpmSelect").addEventListener("change", renderBeats);
 $("keySelect").addEventListener("change", renderBeats);
 $("packSearch").addEventListener("input", renderPacks);
 $("vstSearch").addEventListener("input", renderVsts);
+$("currencyToggle").addEventListener("click", () => {
+  displayCurrency = displayCurrency === "NGN" ? "USD" : "NGN";
+  localStorage.setItem("485_music_currency", displayCurrency);
+  $("currencyToggle").textContent = displayCurrency === "NGN" ? "NGN ₦" : "USD $";
+  renderAll();
+  renderCart();
+  if (activeTiers.length) {
+    $("licOptions").innerHTML = activeTiers.map((t, i) => `
+      <button type="button" class="tier-opt ${selectedTier && t.id === selectedTier.id ? "selected" : ""}" data-tier="${i}" ${t.unavailable ? "disabled" : ""}>
+        <div class="tier-top">
+          <strong>${esc(t.name)}${t.unavailable ? ` <span class="tag-sold">· ${esc(t.status.toUpperCase())}</span>` : ""}</strong>
+          <span class="tier-price">${t.unavailable ? "—" : fmtPrice(t.price_ngn)}</span>
+        </div>
+        <div class="tier-rights"><span>${esc(t.rights)}</span></div>
+        <div class="tier-limits">
+          <span class="limit-chip">${esc(t.streams)}</span>
+          <span class="limit-chip">${esc(t.videos)}</span>
+        </div>
+      </button>`).join("");
+    updateLicenceButton();
+  }
+});
+$("currencyToggle").textContent = displayCurrency === "NGN" ? "NGN ₦" : "USD $";
 
 document.addEventListener("click", e => {
   const t = e.target.closest("button");

@@ -123,6 +123,7 @@ begin
   join public.products p on p.id = oi.product_id
   where oi.order_id = v_order.id
     and p.download_path is not null
+    and coalesce(p.download_bucket, '485-downloads') = '485-downloads'
   on conflict do nothing;
 
   update public.orders
@@ -157,6 +158,7 @@ begin
     or v_ent.user_id is distinct from p_user_id
     or v_ent.revoked_at is not null
     or v_ent.download_count >= v_ent.max_downloads
+    or v_ent.download_bucket is distinct from '485-downloads'
   then
     raise exception 'Download unavailable';
   end if;
@@ -174,6 +176,20 @@ $$;
 
 revoke all on function public.claim_download_entitlement(uuid, uuid) from public;
 grant execute on function public.claim_download_entitlement(uuid, uuid) to service_role;
+
+create table if not exists public.webhook_events (
+  id uuid primary key default gen_random_uuid(),
+  provider text not null default 'paystack',
+  event_id text not null,
+  event_type text,
+  payload jsonb,
+  received_at timestamptz not null default now(),
+  processed_at timestamptz,
+  unique (provider, event_id)
+);
+
+alter table public.webhook_events enable row level security;
+revoke all on table public.webhook_events from public, anon, authenticated;
 
 alter table public.download_entitlements enable row level security;
 drop policy if exists "Users read own entitlements" on public.download_entitlements;

@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
     );
     if (claimError) throw claimError;
     const file = claimed?.[0];
-    if (!file?.download_bucket || !file.download_path) {
+    if (file?.download_bucket !== "485-downloads" || !file.download_path) {
       return json({ error: "Download unavailable" }, 404);
     }
 
